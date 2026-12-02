@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sort"
 	"strings"
 	"sync"
 	"syscall"
@@ -35,26 +36,24 @@ import (
 	"github.com/crydensync/cryden/v2/store/sqlite"
 	"github.com/crydensync/cryden/v2/token"
 
-	"github.com/crydensync/api/anomalyreview"
-	"github.com/crydensync/api/askai"
-	"github.com/crydensync/api/config"
-	"github.com/crydensync/api/digest"
-	"github.com/crydensync/api/httpapi"
-	"github.com/crydensync/api/internal/postgresdb"
-	"github.com/crydensync/api/jwtclaims"
-	"github.com/crydensync/api/operator"
-	"github.com/crydensync/api/passwordpolicy"
-	"github.com/crydensync/api/settings"
-	"github.com/crydensync/api/shiplog"
-	"github.com/crydensync/api/templates"
-	"github.com/crydensync/api/usermeta"
-	"github.com/crydensync/api/webhook"
+	"github.com/crydensync/csag/anomalyreview"
+	"github.com/crydensync/csag/askai"
+	"github.com/crydensync/csag/config"
+	"github.com/crydensync/csag/digest"
+	"github.com/crydensync/csag/httpapi"
+	"github.com/crydensync/csag/operator"
+	"github.com/crydensync/csag/settings"
+	"github.com/crydensync/csag/shiplog"
+	"github.com/crydensync/csag/templates"
+	"github.com/crydensync/csag/usermeta"
+	"github.com/crydensync/csag/webhook"
 )
 
-// usage is what an unrecognised argument prints. It names the two things
-// the binary does rather than listing flags, because there are no flags:
-// `migrate` takes only --baseline and the server takes only env vars.
-const usage = `usage: api [command]
+// usage is what an unrecognised argument prints. It names the things the
+// binary does rather than listing every flag, because there are almost
+// none: `migrate` takes only --baseline, `env` takes none, and the server
+// takes only env vars.
+const usage = `usage: csag [command]
 
   (no command)   run the server, applying any pending migrations first
                  unless SKIP_AUTO_MIGRATE=true
@@ -62,12 +61,17 @@ const usage = `usage: api [command]
                  --baseline  record every embedded migration as already
                              applied, running none of them. For a Postgres
                              database that has this schema but no
-                             schema_migrations table — see migrate.go`
+                             schema_migrations table — see migrate.go
+  env            print the example configuration to stdout: "csag env > .env"
+                 gives a fresh deployment the full commented template to
+                 edit. Prints only, never writes a file itself
+  version        print the release this binary was built from — the tag
+                 name for release builds, "dev" for a working-tree build`
 
 func main() {
-	// Dispatch before config.Load, deliberately. `api --help` on a machine
+	// Dispatch before config.Load, deliberately. `csag --help` on a machine
 	// with no .env should print usage, not a complaint about JWT_SECRET,
-	// and `api migrate` with a typo'd command should not half-load a
+	// and `csag migrate` with a typo'd command should not half-load a
 	// config first.
 	args := os.Args[1:]
 	if len(args) > 0 && (args[0] == "-h" || args[0] == "--help" || args[0] == "help") {
@@ -80,13 +84,17 @@ func main() {
 		serve()
 	case args[0] == "migrate":
 		runMigrate(args[1:])
+	case args[0] == "env":
+		runEnv(args[1:])
+	case args[0] == "version":
+		runVersion(args[1:])
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command %q\n\n%s\n", args[0], usage)
 		os.Exit(2)
 	}
 }
 
-// runMigrate is `api migrate`: bring the schema up to date, say what
+// runMigrate is `csag migrate`: bring the schema up to date, say what
 // happened, exit. No server, no router, no engine — this is the command a
 // SKIP_AUTO_MIGRATE deployment runs as its controlled deploy step, so it
 // must not be able to start accepting traffic even by accident.
@@ -127,7 +135,7 @@ func runMigrate(args []string) {
 }
 
 // openDatabase opens and pings the configured backend. Shared by the
-// server and `api migrate` so the two cannot drift into connecting
+// server and `csag migrate` so the two cannot drift into connecting
 // differently — a migration applied over a connection with different
 // pragmas is not the same migration.
 func openDatabase(cfg config.Config) (*sql.DB, error) {
@@ -175,7 +183,7 @@ func serve() {
 	// the first query that touches it, which is a confusing 500 rather
 	// than a clear startup error.
 	if cfg.SkipAutoMigrate {
-		log.Printf("SKIP_AUTO_MIGRATE is set: starting without applying migrations. Run `api migrate` as a separate step — see README's note on migrations")
+		log.Printf("SKIP_AUTO_MIGRATE is set: starting without applying migrations. Run `csag migrate` as a separate step — see README's note on migrations")
 	} else {
 		msg, err := migrate(context.Background(), db, cfg.UsesSQLite())
 		if err != nil {
@@ -315,7 +323,7 @@ func serve() {
 	// Otherwise always constructed: NewSecrets treats an unset
 	// SETTINGS_ENCRYPTION_KEY as "this feature is off" rather than as a
 	// startup failure, and the handlers then answer 404 not_configured,
-	// matching how every other optional feature in this api behaves. Only
+	// matching how every other optional feature in this csag behaves. Only
 	// the key being *malformed* is fatal, and that is a configuration
 	// mistake worth refusing to boot on.
 	var settingsSecrets *settings.Secrets
@@ -527,19 +535,39 @@ func serve() {
 	// events worth waking someone for and excludes
 	// login_success/login_failed/token_rotated, the three that fire
 	// constantly and say nothing.
+	readWebhookEndpoints := func() map[string]settings.WebhookEndpointConfig {
+		if settingsSecrets == nil || !settingsSecrets.Configured() {
+			return nil
+		}
+		items, err := settings.RuntimeWebhookEndpoints(context.Background(), settingsSecrets)
+		if err != nil {
+			log.Printf("webhook configuration could not be read: %v", err)
+			return nil
+		}
+		return items
+	}
 	if webhookStore != nil {
 		engineCfg.Webhooks = &webhook.Sender{
 			Store: webhookStore,
 			Wake:  webhookWake,
-			Enabled: func() bool {
-				if settingsSecrets != nil && settingsSecrets.Configured() {
-					if raw, err := settingsSecrets.Get(context.Background(), settings.KeyWebhookEndpoint); err == nil {
-						if endpoint, err := settings.UnmarshalWebhookEndpoint(raw); err == nil && endpoint.URL != "" {
-							return true
-						}
+			Destinations: func() []webhook.Destination {
+				items := readWebhookEndpoints()
+				if len(items) == 0 {
+					if cfg.WebhookURL != "" {
+						return []webhook.Destination{{ID: "environment", Name: "Environment default"}}
 					}
+					return nil
 				}
-				return cfg.WebhookURL != ""
+				ids := make([]string, 0, len(items))
+				for id := range items {
+					ids = append(ids, id)
+				}
+				sort.Strings(ids)
+				out := make([]webhook.Destination, 0, len(ids))
+				for _, id := range ids {
+					out = append(out, webhook.Destination{ID: id, Name: items[id].Name})
+				}
+				return out
 			},
 		}
 		engineCfg.WebhookEvents = cfg.WebhookEvents
@@ -599,15 +627,18 @@ func serve() {
 	// what the stale reclaim exists for — see RunOnce's own note.
 	if webhookStore != nil {
 		worker := webhook.NewWorker(webhookStore, cfg.WebhookURL, cfg.WebhookSecret)
-		worker.Endpoint = func() (string, string) {
-			if settingsSecrets != nil && settingsSecrets.Configured() {
-				if raw, err := settingsSecrets.Get(context.Background(), settings.KeyWebhookEndpoint); err == nil {
-					if endpoint, err := settings.UnmarshalWebhookEndpoint(raw); err == nil {
-						return endpoint.URL, endpoint.Secret
-					}
-				}
+		worker.Destination = func(id string) (string, string) {
+			if id == "environment" {
+				return cfg.WebhookURL, cfg.WebhookSecret
 			}
-			return cfg.WebhookURL, cfg.WebhookSecret
+			items := readWebhookEndpoints()
+			if endpoint, ok := items[id]; ok {
+				return endpoint.URL, endpoint.Secret
+			}
+			if id == "default" {
+				return cfg.WebhookURL, cfg.WebhookSecret
+			}
+			return "", ""
 		}
 		worker.MaxAttempts = cfg.WebhookMaxAttempts
 		worker.Wake = webhookWake
@@ -672,20 +703,23 @@ func serve() {
 	// read-only one behind the AI query surface), and nothing else would
 	// release it. See Service.Close.
 	askAI := askai.New(settingsSecrets)
+	migrationNames, err := embeddedMigrationNames()
+	if err != nil {
+		log.Fatalf("reading embedded migration names: %v", err)
+	}
 
 	router := httpapi.NewRouter(httpapi.Deps{
-		Engine:             engine,
-		Operators:          st.operators,
-		DB:                 db,
-		Config:             cfg,
-		ExpectedMigrations: expectedMigrations,
-		RuntimeLogs:        runtimeLogStore,
-		Audit:              audit,
-		Users:              users,
-		Passkeys:           st.webauthn,
-		Meta:               metadata,
-		Hooks:              webhookStore,
-		WebhookWake:        webhookWake,
+		Engine:         engine,
+		MigrationNames: migrationNames,
+		Operators:      st.operators,
+		DB:             db,
+		Config:         cfg,
+		Audit:          audit,
+		Users:          users,
+		Passkeys:       st.webauthn,
+		Meta:           metadata,
+		Hooks:          webhookStore,
+		WebhookWake:    webhookWake,
 
 		Sessions: sessions,
 
@@ -753,8 +787,7 @@ func serve() {
 		listenerErr <- err
 	}()
 
-	log.Printf("api listening on :%s (CORS origins: %v)", cfg.Port, cfg.CORSOrigins)
-	runtimeLogSink.Info("api listening", map[string]string{"port": cfg.Port})
+	log.Printf("csag listening on :%s (CORS origins: %v)", cfg.Port, cfg.CORSOrigins)
 
 	var serveErr error
 	select {
@@ -805,7 +838,7 @@ func serve() {
 	// closing the database is what checkpoints the WAL on SQLite, and the
 	// os.Exit in log.Fatalf below would skip a defer. On a SQLite
 	// deployment this call is the difference between a schema that is in
-	// api.db and a schema that is only in api.db-wal.
+	// csag.db and a schema that is only in csag.db-wal.
 	if err := db.Close(); err != nil {
 		log.Printf("closing the database: %v", err)
 	}

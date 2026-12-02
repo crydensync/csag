@@ -11,13 +11,11 @@ import (
 	"github.com/crydensync/cryden/v2/token"
 	"github.com/crydensync/cryden/v2/widget"
 
-	"github.com/crydensync/api/aiprovider"
-	"github.com/crydensync/api/anomalyreview"
-	"github.com/crydensync/api/askai"
-	"github.com/crydensync/api/digest"
-	"github.com/crydensync/api/operator"
-	"github.com/crydensync/api/settings"
-	"github.com/crydensync/api/usermeta"
+	"github.com/crydensync/csag/aiprovider"
+	"github.com/crydensync/csag/anomalyreview"
+	"github.com/crydensync/csag/askai"
+	"github.com/crydensync/csag/settings"
+	"github.com/crydensync/csag/usermeta"
 )
 
 // apiError is the (status, code, message) triple every handler
@@ -152,6 +150,8 @@ func mapError(err error) apiError {
 	case errors.Is(err, store.ErrSessionNotOwned):
 		return apiError{http.StatusForbidden, "session_not_owned", "this session does not belong to you"}
 	case errors.Is(err, store.ErrNotFound):
+		return apiError{http.StatusNotFound, "not_found", "resource not found"}
+	case errors.Is(err, settings.ErrNotFound):
 		return apiError{http.StatusNotFound, "not_found", "resource not found"}
 	case errors.Is(err, token.ErrInvalidToken):
 		return apiError{http.StatusUnauthorized, "invalid_token", "refresh token is invalid"}
