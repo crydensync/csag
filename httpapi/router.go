@@ -7,18 +7,14 @@ import (
 	"github.com/crydensync/cryden/v2"
 	"github.com/crydensync/cryden/v2/store"
 
-	"github.com/crydensync/api/anomalyreview"
-	"github.com/crydensync/api/askai"
-	"github.com/crydensync/api/config"
-	"github.com/crydensync/api/digest"
-	"github.com/crydensync/api/jwtclaims"
-	"github.com/crydensync/api/operator"
-	"github.com/crydensync/api/passwordpolicy"
-	"github.com/crydensync/api/settings"
-	"github.com/crydensync/api/shiplog"
-	"github.com/crydensync/api/templates"
-	"github.com/crydensync/api/usermeta"
-	"github.com/crydensync/api/webhook"
+	"github.com/crydensync/csag/anomalyreview"
+	"github.com/crydensync/csag/askai"
+	"github.com/crydensync/csag/config"
+	"github.com/crydensync/csag/digest"
+	"github.com/crydensync/csag/settings"
+	"github.com/crydensync/csag/shiplog"
+	"github.com/crydensync/csag/usermeta"
+	"github.com/crydensync/csag/webhook"
 )
 
 // Deps is everything the route table needs to build its handlers. It is a
@@ -35,6 +31,9 @@ import (
 // endpoint that reports on it.
 type Deps struct {
 	Engine *cryden.Engine
+	// MigrationNames are this binary's embedded Postgres up-migration names,
+	// in apply order. SystemStatus compares them with schema_migrations.
+	MigrationNames []string
 
 	// DB is used only by the health handler, which pings it. Nil is fine
 	// for a router built without a database (tests); /v1/health then
@@ -168,6 +167,7 @@ func NewRouter(d Deps) http.Handler {
 	widgetRateLimiter := NewWidgetUserRateLimiter(d.Config.AskAIRateLimit, d.Config.AskAIRateLimitWindow)
 	adminAI := &AdminAIHandlers{Service: d.AskAI, LogReader: d.Shipped, Audit: d.Audit}
 	operatorHandlers := &OperatorHandlers{Store: d.Operators, DB: d.DB, Engine: engine, Config: d.Config, Users: d.Users, Passkeys: d.Passkeys, Sessions: d.Sessions, Audit: d.Audit}
+	system := &SystemHandlers{DB: d.DB, MigrationNames: d.MigrationNames}
 	docs := NewDocsHandler()
 
 	// The gate for every route under /v1/admin, resolved once. On a
@@ -335,6 +335,9 @@ func NewRouter(d Deps) http.Handler {
 		oauthHealth.TestProvider(w, r, r.PathValue("provider"))
 	}))
 	mux.HandleFunc("GET /v1/admin/security/hash-migration", adminOnly(security.HashMigration))
+	mux.HandleFunc("GET /v1/admin/stats", adminOnly(system.Stats))
+	mux.HandleFunc("GET /v1/admin/doctor", adminOnly(system.Doctor))
+	mux.HandleFunc("GET /v1/admin/migrations/status", adminOnly(system.Migrations))
 	// Second-factor enrolment, as the engine's own audit events against the
 	// user total. Reports events rather than users, and says so — cryden
 	// has no count of accounts with a factor enrolled, and getting one from
@@ -434,6 +437,11 @@ func NewRouter(d Deps) http.Handler {
 	mux.HandleFunc("PUT /v1/admin/webhooks", adminOnly(hooks.PutEndpoint))
 	mux.HandleFunc("DELETE /v1/admin/webhooks", adminOnly(hooks.DeleteEndpoint))
 	mux.HandleFunc("POST /v1/admin/webhooks/test", adminOnly(hooks.TestEndpoint))
+	mux.HandleFunc("GET /v1/admin/webhooks/endpoints", adminOnly(hooks.Endpoints))
+	mux.HandleFunc("POST /v1/admin/webhooks/endpoints", adminOnly(hooks.CreateEndpoint))
+	mux.HandleFunc("PUT /v1/admin/webhooks/endpoints/{endpointID}", adminOnly(hooks.UpdateEndpoint))
+	mux.HandleFunc("DELETE /v1/admin/webhooks/endpoints/{endpointID}", adminOnly(hooks.RemoveEndpoint))
+	mux.HandleFunc("POST /v1/admin/webhooks/endpoints/{endpointID}/test", adminOnly(hooks.TestDestination))
 	mux.HandleFunc("GET /v1/admin/settings/jwt-claims", adminOnly(jwtClaims.Read))
 	mux.HandleFunc("PUT /v1/admin/settings/jwt-claims", adminOnly(jwtClaims.Save))
 	mux.HandleFunc("POST /v1/admin/settings/jwt-claims/preview", adminOnly(jwtClaims.Preview))
