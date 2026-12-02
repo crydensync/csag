@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/crydensync/api/settings"
-	"github.com/crydensync/api/usermeta"
+	"github.com/crydensync/csag/settings"
+	"github.com/crydensync/csag/usermeta"
 	"github.com/crydensync/cryden/v2/store"
 	"github.com/crydensync/cryden/v2/token"
 )

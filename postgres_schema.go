@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 
-	"github.com/crydensync/api/internal/postgresdb"
+	"github.com/crydensync/csag/internal/postgresdb"
 )
 
 const postgresAuthSchema = postgresdb.AuthSchema

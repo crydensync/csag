@@ -23,6 +23,7 @@ import (
 
 	"github.com/crydensync/cryden/v2/store/postgres"
 
+	"github.com/crydensync/csag/internal/postgresdb"
 	"github.com/crydensync/csag/operator"
 )
 

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/crydensync/api/settings"
+	"github.com/crydensync/csag/settings"
 )
 
 func TestRuntimePersistsAndPublishesScheduleSettings(t *testing.T) {

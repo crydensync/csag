@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/crydensync/api/config"
-	"github.com/crydensync/api/digest"
-	"github.com/crydensync/api/settings"
+	"github.com/crydensync/csag/config"
+	"github.com/crydensync/csag/digest"
+	"github.com/crydensync/csag/settings"
 )
 
 type digestScheduleResponse struct {

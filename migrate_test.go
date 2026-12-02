@@ -363,15 +363,15 @@ func TestTier7TheEmbeddedPostgresMigrationsArePresent(t *testing.T) {
 		t.Fatalf("upMigrationNames: %v", err)
 	}
 
-	if len(names) != 18 {
-		t.Errorf("embedded %d up-migrations, want 18: %v", len(names), names)
+	if len(names) != 19 {
+		t.Errorf("embedded %d up-migrations, want 19: %v", len(names), names)
 	}
 	if names[0] != "001_initial_schema.up.sql" {
 		t.Errorf("first embedded migration is %q", names[0])
 	}
-	// The last one is host-owned (015_webhook_destinations), so this also
+	// The last one is host-owned (018_operator_invitations), so this also
 	// pins that the embed is not somehow picking up cryden's numbering.
-	if last := names[len(names)-1]; last != "015_webhook_destinations.up.sql" {
+	if last := names[len(names)-1]; last != "018_operator_invitations.up.sql" {
 		t.Errorf("last embedded migration is %q", last)
 	}
 

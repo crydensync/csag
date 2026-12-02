@@ -41,7 +41,10 @@ import (
 	"github.com/crydensync/csag/config"
 	"github.com/crydensync/csag/digest"
 	"github.com/crydensync/csag/httpapi"
+	"github.com/crydensync/csag/internal/postgresdb"
+	"github.com/crydensync/csag/jwtclaims"
 	"github.com/crydensync/csag/operator"
+	"github.com/crydensync/csag/passwordpolicy"
 	"github.com/crydensync/csag/settings"
 	"github.com/crydensync/csag/shiplog"
 	"github.com/crydensync/csag/templates"
@@ -709,17 +712,18 @@ func serve() {
 	}
 
 	router := httpapi.NewRouter(httpapi.Deps{
-		Engine:         engine,
-		MigrationNames: migrationNames,
-		Operators:      st.operators,
-		DB:             db,
-		Config:         cfg,
-		Audit:          audit,
-		Users:          users,
-		Passkeys:       st.webauthn,
-		Meta:           metadata,
-		Hooks:          webhookStore,
-		WebhookWake:    webhookWake,
+		Engine:             engine,
+		MigrationNames:     migrationNames,
+		ExpectedMigrations: expectedMigrations,
+		Operators:          st.operators,
+		DB:                 db,
+		Config:             cfg,
+		Audit:              audit,
+		Users:              users,
+		Passkeys:           st.webauthn,
+		Meta:               metadata,
+		Hooks:              webhookStore,
+		WebhookWake:        webhookWake,
 
 		Sessions: sessions,
 

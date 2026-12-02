@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/crydensync/api/settings"
+	"github.com/crydensync/csag/settings"
 )
 
 const SettingsKey = "digest_schedule"

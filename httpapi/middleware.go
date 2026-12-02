@@ -9,6 +9,7 @@ import (
 	"github.com/crydensync/cryden/v2"
 
 	"github.com/crydensync/csag/config"
+	"github.com/crydensync/csag/operator"
 )
 
 type contextKey string

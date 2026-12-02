@@ -59,9 +59,12 @@ type LLMProviderConfig struct {
 // place the rule can be enforced — a handler that trusted a form would be
 // enforcing it in the wrong layer.
 func (c LLMProviderConfig) Validate() error {
-	if c.Kind != LLMProviderKindAnthropic {
-		return fmt.Errorf("%w: unknown provider kind %q, this csag can only build %q",
-			ErrInvalidLLMProvider, c.Kind, LLMProviderKindAnthropic)
+	switch c.Kind {
+	case LLMProviderKindAnthropic, LLMProviderKindOpenAICompatible:
+		// both kinds build; the factory in aiprovider owns the mapping
+	default:
+		return fmt.Errorf("%w: unknown provider kind %q, this csag can only build %q or %q",
+			ErrInvalidLLMProvider, c.Kind, LLMProviderKindAnthropic, LLMProviderKindOpenAICompatible)
 	}
 	if strings.TrimSpace(c.Model) == "" || strings.TrimSpace(c.APIKey) == "" {
 		return fmt.Errorf("%w: model and api_key are required", ErrInvalidLLMProvider)

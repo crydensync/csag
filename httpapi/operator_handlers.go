@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/crydensync/api/config"
-	"github.com/crydensync/api/operator"
+	"github.com/crydensync/csag/config"
+	"github.com/crydensync/csag/operator"
 	"github.com/crydensync/cryden/v2"
 	"github.com/crydensync/cryden/v2/security"
 	"github.com/crydensync/cryden/v2/store"

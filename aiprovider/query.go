@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/crydensync/api/internal/postgresdb"
+	"github.com/crydensync/csag/internal/postgresdb"
 	crydenai "github.com/crydensync/cryden/v2/ai"
 )
 

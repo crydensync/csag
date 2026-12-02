@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/crydensync/api/digest"
+	"github.com/crydensync/csag/digest"
 )
 
 type DigestSettingsHandlers struct {

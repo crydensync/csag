@@ -13,8 +13,8 @@ import (
 
 	_ "github.com/lib/pq"
 
-	"github.com/crydensync/api/internal/postgresdb"
-	"github.com/crydensync/api/operator"
+	"github.com/crydensync/csag/internal/postgresdb"
+	"github.com/crydensync/csag/operator"
 )
 
 // Run creates a one-time invitation and prints its console link once.

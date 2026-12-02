@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/crydensync/api/jwtclaims"
-	"github.com/crydensync/api/usermeta"
+	"github.com/crydensync/csag/jwtclaims"
+	"github.com/crydensync/csag/usermeta"
 )
 
 type JWTClaimHandlers struct{ Provider *jwtclaims.Provider }

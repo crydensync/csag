@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/crydensync/api/settings"
+	"github.com/crydensync/csag/settings"
 	"github.com/crydensync/cryden/v2/logger"
 )
 

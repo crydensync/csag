@@ -18,6 +18,7 @@ import (
 	crydenai "github.com/crydensync/cryden/v2/ai"
 
 	"github.com/crydensync/csag/askai"
+	"github.com/crydensync/csag/config"
 	"github.com/crydensync/csag/settings"
 )
 

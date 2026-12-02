@@ -8,7 +8,7 @@ import (
 	"github.com/crydensync/cryden/v2/security"
 	"github.com/crydensync/cryden/v2/store"
 
-	"github.com/crydensync/api/passwordpolicy"
+	"github.com/crydensync/csag/passwordpolicy"
 )
 
 // PasswordPolicyHandlers serves the active, persistent policy used by this

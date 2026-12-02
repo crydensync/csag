@@ -14,7 +14,7 @@ import (
 
 	"github.com/crydensync/cryden/v2/security"
 
-	"github.com/crydensync/api/settings"
+	"github.com/crydensync/csag/settings"
 )
 
 type Manager struct {

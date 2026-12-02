@@ -25,14 +25,14 @@ type systemStatsDTO struct {
 	ActiveAPIKeys  int64 `json:"active_api_keys"`
 }
 
-type migrationRecordDTO struct {
+type systemMigrationRecordDTO struct {
 	Name      string `json:"name"`
 	AppliedAt string `json:"applied_at"`
 }
 
-type migrationStatusDTO struct {
+type systemMigrationStatusDTO struct {
 	Current *string              `json:"current"`
-	Applied []migrationRecordDTO `json:"applied"`
+	Applied []systemMigrationRecordDTO `json:"applied"`
 	Pending []string             `json:"pending"`
 	Unknown []string             `json:"unknown"`
 }
@@ -125,9 +125,9 @@ func (h *SystemHandlers) Doctor(w http.ResponseWriter, r *http.Request) {
 	writeData(w, http.StatusOK, result)
 }
 
-func (h *SystemHandlers) migrationStatus(ctx context.Context) (migrationStatusDTO, error) {
+func (h *SystemHandlers) migrationStatus(ctx context.Context) (systemMigrationStatusDTO, error) {
 	if h.DB == nil {
-		return migrationStatusDTO{}, errAdminStoresUnavailable
+		return systemMigrationStatusDTO{}, errAdminStoresUnavailable
 	}
 	rows, err := h.DB.QueryContext(ctx, `SELECT name, applied_at FROM schema_migrations`)
 	if err != nil {
@@ -135,26 +135,26 @@ func (h *SystemHandlers) migrationStatus(ctx context.Context) (migrationStatusDT
 		if errors.As(err, &postgresErr) && postgresErr.Code == "42P01" {
 			return buildMigrationStatus(h.MigrationNames, map[string]string{}), nil
 		}
-		return migrationStatusDTO{}, err
+		return systemMigrationStatusDTO{}, err
 	}
 	defer rows.Close()
 	byName := make(map[string]string)
 	for rows.Next() {
 		var name, appliedAt string
 		if err := rows.Scan(&name, &appliedAt); err != nil {
-			return migrationStatusDTO{}, err
+			return systemMigrationStatusDTO{}, err
 		}
 		byName[name] = appliedAt
 	}
 	if err := rows.Err(); err != nil {
-		return migrationStatusDTO{}, err
+		return systemMigrationStatusDTO{}, err
 	}
 	return buildMigrationStatus(h.MigrationNames, byName), nil
 }
 
-func buildMigrationStatus(expected []string, recorded map[string]string) migrationStatusDTO {
-	result := migrationStatusDTO{
-		Applied: make([]migrationRecordDTO, 0, len(expected)),
+func buildMigrationStatus(expected []string, recorded map[string]string) systemMigrationStatusDTO {
+	result := systemMigrationStatusDTO{
+		Applied: make([]systemMigrationRecordDTO, 0, len(expected)),
 		Pending: make([]string, 0),
 		Unknown: make([]string, 0),
 	}
@@ -162,7 +162,7 @@ func buildMigrationStatus(expected []string, recorded map[string]string) migrati
 	for _, name := range expected {
 		known[name] = struct{}{}
 		if appliedAt, ok := recorded[name]; ok {
-			result.Applied = append(result.Applied, migrationRecordDTO{Name: name, AppliedAt: appliedAt})
+			result.Applied = append(result.Applied, systemMigrationRecordDTO{Name: name, AppliedAt: appliedAt})
 			current := name
 			result.Current = &current
 		} else {

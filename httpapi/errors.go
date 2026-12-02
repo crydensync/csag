@@ -14,6 +14,8 @@ import (
 	"github.com/crydensync/csag/aiprovider"
 	"github.com/crydensync/csag/anomalyreview"
 	"github.com/crydensync/csag/askai"
+	"github.com/crydensync/csag/digest"
+	"github.com/crydensync/csag/operator"
 	"github.com/crydensync/csag/settings"
 	"github.com/crydensync/csag/usermeta"
 )

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/crydensync/api/operator"
+	"github.com/crydensync/csag/operator"
 )
 
 type operatorListStub []operator.Operator

@@ -5,7 +5,7 @@ import (
 
 	crydenai "github.com/crydensync/cryden/v2/ai"
 
-	"github.com/crydensync/api/settings"
+	"github.com/crydensync/csag/settings"
 )
 
 // NewLLM constructs the configured provider adapter. OpenAI-compatible

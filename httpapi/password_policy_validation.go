@@ -5,7 +5,7 @@ import (
 
 	"github.com/crydensync/cryden/v2/auth"
 
-	"github.com/crydensync/api/passwordpolicy"
+	"github.com/crydensync/csag/passwordpolicy"
 )
 
 // enforcePasswordPolicy applies the live host policy before calling the

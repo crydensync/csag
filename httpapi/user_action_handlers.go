@@ -8,7 +8,7 @@ import (
 
 	"github.com/crydensync/cryden/v2"
 
-	"github.com/crydensync/api/passwordpolicy"
+	"github.com/crydensync/csag/passwordpolicy"
 	"github.com/crydensync/cryden/v2/store"
 )
 

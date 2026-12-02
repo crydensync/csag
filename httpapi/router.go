@@ -11,8 +11,12 @@ import (
 	"github.com/crydensync/csag/askai"
 	"github.com/crydensync/csag/config"
 	"github.com/crydensync/csag/digest"
+	"github.com/crydensync/csag/jwtclaims"
+	"github.com/crydensync/csag/operator"
+	"github.com/crydensync/csag/passwordpolicy"
 	"github.com/crydensync/csag/settings"
 	"github.com/crydensync/csag/shiplog"
+	"github.com/crydensync/csag/templates"
 	"github.com/crydensync/csag/usermeta"
 	"github.com/crydensync/csag/webhook"
 )

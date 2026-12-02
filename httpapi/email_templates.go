@@ -3,7 +3,7 @@ package httpapi
 import (
 	"net/http"
 
-	"github.com/crydensync/api/templates"
+	"github.com/crydensync/csag/templates"
 )
 
 // EmailTemplatesHandlers backs the admin template-status endpoint. Its

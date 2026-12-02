@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/crydensync/api/shiplog"
+	"github.com/crydensync/csag/shiplog"
 )
 
 type LoggingSettingsHandlers struct {

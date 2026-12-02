@@ -14,8 +14,8 @@ import (
 	"github.com/crydensync/cryden/v2/store/memory"
 	"github.com/crydensync/cryden/v2/token"
 
-	"github.com/crydensync/api/config"
-	"github.com/crydensync/api/templates"
+	"github.com/crydensync/csag/config"
+	"github.com/crydensync/csag/templates"
 )
 
 // emailFixture is an engine whose audit store the test holds directly, on
