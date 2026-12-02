@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/crydensync/csag/askai"
-	"github.com/crydensync/csag/shiplog"
 	crydenai "github.com/crydensync/cryden/v2/ai"
 	"github.com/crydensync/cryden/v2/logger"
 	"github.com/crydensync/cryden/v2/store"
+	"github.com/crydensync/csag/askai"
+	"github.com/crydensync/csag/shiplog"
 )
 
 const adminAISourceLimit = 50

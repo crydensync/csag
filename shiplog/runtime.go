@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/crydensync/csag/settings"
 	"github.com/crydensync/cryden/v2/logger"
+	"github.com/crydensync/csag/settings"
 )
 
 const SettingsKey = "cloud_logging"

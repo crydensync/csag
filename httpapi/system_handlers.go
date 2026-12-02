@@ -31,10 +31,10 @@ type systemMigrationRecordDTO struct {
 }
 
 type systemMigrationStatusDTO struct {
-	Current *string              `json:"current"`
+	Current *string                    `json:"current"`
 	Applied []systemMigrationRecordDTO `json:"applied"`
-	Pending []string             `json:"pending"`
-	Unknown []string             `json:"unknown"`
+	Pending []string                   `json:"pending"`
+	Unknown []string                   `json:"unknown"`
 }
 
 type systemCheckDTO struct {

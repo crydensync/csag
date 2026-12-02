@@ -9,10 +9,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/crydensync/csag/settings"
-	"github.com/crydensync/csag/usermeta"
 	"github.com/crydensync/cryden/v2/store"
 	"github.com/crydensync/cryden/v2/token"
+	"github.com/crydensync/csag/settings"
+	"github.com/crydensync/csag/usermeta"
 )
 
 const SettingsKey = "jwt_claims"

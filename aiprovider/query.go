@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/crydensync/csag/internal/postgresdb"
 	crydenai "github.com/crydensync/cryden/v2/ai"
+	"github.com/crydensync/csag/internal/postgresdb"
 )
 
 // ErrNotReadOnly means the supplied role CAN write, so it must not back
