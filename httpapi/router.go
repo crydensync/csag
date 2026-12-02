@@ -31,6 +31,9 @@ import (
 // endpoint that reports on it.
 type Deps struct {
 	Engine *cryden.Engine
+	// MigrationNames are this binary's embedded Postgres up-migration names,
+	// in apply order. SystemStatus compares them with schema_migrations.
+	MigrationNames []string
 
 	// DB is used only by the health handler, which pings it. Nil is fine
 	// for a router built without a database (tests); /v1/health then
@@ -43,8 +46,9 @@ type Deps struct {
 	// exposes no bulk way to inspect stored password hashes, so the
 	// migration is measured from the audit events the engine already
 	// records against the user total.
-	Audit store.AuditStore
-	Users store.UserStore
+	Audit    store.AuditStore
+	Users    store.UserStore
+	Passkeys store.WebAuthnCredentialStore
 
 	// Sessions backs the live-session count on GET
 	// /v1/admin/users/{userID}. The same instance the engine holds, so
@@ -162,7 +166,8 @@ func NewRouter(d Deps) http.Handler {
 	askAI := &WidgetHandlers{Service: d.AskAI}
 	widgetRateLimiter := NewWidgetUserRateLimiter(d.Config.AskAIRateLimit, d.Config.AskAIRateLimitWindow)
 	adminAI := &AdminAIHandlers{Service: d.AskAI, LogReader: d.Shipped, Audit: d.Audit}
-	operatorHandlers := &OperatorHandlers{Store: d.Operators}
+	operatorHandlers := &OperatorHandlers{Store: d.Operators, DB: d.DB, Engine: engine, Config: d.Config, Users: d.Users, Passkeys: d.Passkeys, Sessions: d.Sessions, Audit: d.Audit}
+	system := &SystemHandlers{DB: d.DB, MigrationNames: d.MigrationNames}
 	docs := NewDocsHandler()
 
 	// The gate for every route under /v1/admin, resolved once. On a
@@ -173,6 +178,25 @@ func NewRouter(d Deps) http.Handler {
 	// property of the router rather than a list to keep in sync. See
 	// AdminOnly.
 	adminOnly := AdminOnly(engine, d.Config, d.Operators)
+	ownerOnly := func(next http.HandlerFunc) http.HandlerFunc {
+		return adminOnly(func(w http.ResponseWriter, r *http.Request) {
+			if d.Operators == nil {
+				writeErr(w, errAdminStoresUnavailable)
+				return
+			}
+			userID, _ := r.Context().Value(userIDContextKey).(string)
+			role, active, err := d.Operators.RoleFor(r.Context(), userID)
+			if err != nil {
+				writeErr(w, err)
+				return
+			}
+			if !active || role != "owner" {
+				writeErr(w, errNotOwner)
+				return
+			}
+			next(w, r)
+		})
+	}
 
 	mux := http.NewServeMux()
 
@@ -311,6 +335,9 @@ func NewRouter(d Deps) http.Handler {
 		oauthHealth.TestProvider(w, r, r.PathValue("provider"))
 	}))
 	mux.HandleFunc("GET /v1/admin/security/hash-migration", adminOnly(security.HashMigration))
+	mux.HandleFunc("GET /v1/admin/stats", adminOnly(system.Stats))
+	mux.HandleFunc("GET /v1/admin/doctor", adminOnly(system.Doctor))
+	mux.HandleFunc("GET /v1/admin/migrations/status", adminOnly(system.Migrations))
 	// Second-factor enrolment, as the engine's own audit events against the
 	// user total. Reports events rather than users, and says so — cryden
 	// has no count of accounts with a factor enrolled, and getting one from
@@ -339,6 +366,26 @@ func NewRouter(d Deps) http.Handler {
 	mux.HandleFunc("POST /v1/admin/sessions/revoke-all", adminOnly(adminSessions.RevokeAll))
 	mux.HandleFunc("GET /v1/admin/audit", adminOnly(auditLog.List))
 	mux.HandleFunc("GET /v1/admin/operators", adminOnly(operatorHandlers.List))
+	mux.HandleFunc("POST /v1/admin/operators/step-up/begin", adminOnly(operatorHandlers.BeginStepUp))
+	mux.HandleFunc("POST /v1/admin/operators/step-up/finish", adminOnly(operatorHandlers.FinishStepUp))
+	mux.HandleFunc("POST /v1/admin/operators/step-up/consume", adminOnly(operatorHandlers.ConsumeStepUp))
+	mux.HandleFunc("PUT /v1/admin/operators/{userID}", ownerOnly(func(w http.ResponseWriter, r *http.Request) { operatorHandlers.SetRole(w, r, r.PathValue("userID")) }))
+	mux.HandleFunc("DELETE /v1/admin/operators/{userID}", ownerOnly(func(w http.ResponseWriter, r *http.Request) { operatorHandlers.Remove(w, r, r.PathValue("userID")) }))
+	mux.HandleFunc("GET /v1/admin/operators/{userID}/sessions", ownerOnly(func(w http.ResponseWriter, r *http.Request) {
+		operatorHandlers.ListSessions(w, r, r.PathValue("userID"))
+	}))
+	mux.HandleFunc("DELETE /v1/admin/operators/{userID}/sessions", ownerOnly(func(w http.ResponseWriter, r *http.Request) {
+		operatorHandlers.RevokeAllSessions(w, r, r.PathValue("userID"))
+	}))
+	mux.HandleFunc("DELETE /v1/admin/operators/{userID}/sessions/{sessionID}", ownerOnly(func(w http.ResponseWriter, r *http.Request) {
+		operatorHandlers.RevokeSession(w, r, r.PathValue("userID"), r.PathValue("sessionID"))
+	}))
+	mux.HandleFunc("GET /v1/admin/operators/{userID}/passkeys", ownerOnly(func(w http.ResponseWriter, r *http.Request) {
+		operatorHandlers.ListPasskeys(w, r, r.PathValue("userID"))
+	}))
+	mux.HandleFunc("DELETE /v1/admin/operators/{userID}/passkeys/{credentialID}", ownerOnly(func(w http.ResponseWriter, r *http.Request) {
+		operatorHandlers.RemovePasskey(w, r, r.PathValue("userID"), r.PathValue("credentialID"))
+	}))
 
 	// The account actions. Every one changes an account that is not the
 	// operator's, which is what kept this surface unwritten until the
