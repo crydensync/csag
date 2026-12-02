@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/crydensync/api/config"
+	"github.com/crydensync/csag/config"
 )
 
 // adminPaths is one route from each block under /v1/admin, not every route —
@@ -23,6 +23,7 @@ var adminPaths = []string{
 	"/v1/admin/users/some-user-id",
 	"/v1/admin/users/some-user-id/metadata",
 	"/v1/admin/webhooks/deliveries",
+	"/v1/admin/webhooks/endpoints",
 	"/v1/admin/logging/recent",
 	"/v1/admin/digest",
 	"/v1/admin/digest/history",

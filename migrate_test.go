@@ -168,7 +168,7 @@ func TestTier7SecondRunIsANoOp(t *testing.T) {
 
 // Only new files run. This is the property that makes a deploy safe: a
 // release that adds 015 to a database at 014 must apply 015 and nothing
-// else, without re-running the fourteen that built the data.
+// else, without re-running the fifteen that built the data.
 func TestTier7OnlyPendingMigrationsRun(t *testing.T) {
 	db := memoryDB(t)
 	ctx := context.Background()
@@ -369,9 +369,9 @@ func TestTier7TheEmbeddedPostgresMigrationsArePresent(t *testing.T) {
 	if names[0] != "001_initial_schema.up.sql" {
 		t.Errorf("first embedded migration is %q", names[0])
 	}
-	// The last one is host-owned (015_operator_stepup), so this also
+	// The last one is host-owned (015_webhook_destinations), so this also
 	// pins that the embed is not somehow picking up cryden's numbering.
-	if last := names[len(names)-1]; last != "015_operator_stepup.up.sql" {
+	if last := names[len(names)-1]; last != "015_webhook_destinations.up.sql" {
 		t.Errorf("last embedded migration is %q", last)
 	}
 

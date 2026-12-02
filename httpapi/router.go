@@ -7,18 +7,14 @@ import (
 	"github.com/crydensync/cryden/v2"
 	"github.com/crydensync/cryden/v2/store"
 
-	"github.com/crydensync/api/anomalyreview"
-	"github.com/crydensync/api/askai"
-	"github.com/crydensync/api/config"
-	"github.com/crydensync/api/digest"
-	"github.com/crydensync/api/jwtclaims"
-	"github.com/crydensync/api/operator"
-	"github.com/crydensync/api/passwordpolicy"
-	"github.com/crydensync/api/settings"
-	"github.com/crydensync/api/shiplog"
-	"github.com/crydensync/api/templates"
-	"github.com/crydensync/api/usermeta"
-	"github.com/crydensync/api/webhook"
+	"github.com/crydensync/csag/anomalyreview"
+	"github.com/crydensync/csag/askai"
+	"github.com/crydensync/csag/config"
+	"github.com/crydensync/csag/digest"
+	"github.com/crydensync/csag/settings"
+	"github.com/crydensync/csag/shiplog"
+	"github.com/crydensync/csag/usermeta"
+	"github.com/crydensync/csag/webhook"
 )
 
 // Deps is everything the route table needs to build its handlers. It is a
@@ -441,6 +437,11 @@ func NewRouter(d Deps) http.Handler {
 	mux.HandleFunc("PUT /v1/admin/webhooks", adminOnly(hooks.PutEndpoint))
 	mux.HandleFunc("DELETE /v1/admin/webhooks", adminOnly(hooks.DeleteEndpoint))
 	mux.HandleFunc("POST /v1/admin/webhooks/test", adminOnly(hooks.TestEndpoint))
+	mux.HandleFunc("GET /v1/admin/webhooks/endpoints", adminOnly(hooks.Endpoints))
+	mux.HandleFunc("POST /v1/admin/webhooks/endpoints", adminOnly(hooks.CreateEndpoint))
+	mux.HandleFunc("PUT /v1/admin/webhooks/endpoints/{endpointID}", adminOnly(hooks.UpdateEndpoint))
+	mux.HandleFunc("DELETE /v1/admin/webhooks/endpoints/{endpointID}", adminOnly(hooks.RemoveEndpoint))
+	mux.HandleFunc("POST /v1/admin/webhooks/endpoints/{endpointID}/test", adminOnly(hooks.TestDestination))
 	mux.HandleFunc("GET /v1/admin/settings/jwt-claims", adminOnly(jwtClaims.Read))
 	mux.HandleFunc("PUT /v1/admin/settings/jwt-claims", adminOnly(jwtClaims.Save))
 	mux.HandleFunc("POST /v1/admin/settings/jwt-claims/preview", adminOnly(jwtClaims.Preview))
